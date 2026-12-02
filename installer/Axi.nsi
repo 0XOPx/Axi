@@ -12,7 +12,7 @@ Name "Axi"
 !if "${AXI_ARCH}" == "x86"
   OutFile "..\Axi-Setup-x86.exe"
   InstallDir "$PROGRAMFILES32\Axi"
-!elseif "${AXI_ARCH}" == "ARM64"
+!else if "${AXI_ARCH}" == "ARM64"
   OutFile "..\Axi-Setup-ARM64.exe"
   InstallDir "$PROGRAMFILES64\Axi"
 !else
@@ -45,7 +45,7 @@ Section "Axi"
   SetOutPath "$INSTDIR"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateDirectory "$SMPROGRAMS\Axi"
-  CreateShortcut "$SMPROGRAMS\Axi\Axi Command Prompt.lnk" "$COMSPEC" '/k "$INSTDIR\axi.bat"'
+  CreateShortcut "$SMPROGRAMS\Axi\Axi Command Prompt.lnk" "$SYSDIR\cmd.exe" '/k "$INSTDIR\axi.bat"'
   CreateShortcut "$SMPROGRAMS\Axi\Uninstall Axi.lnk" "$INSTDIR\Uninstall.exe"
   nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\path.ps1" -Action Install -InstallPath "$INSTDIR"'
 SectionEnd
