@@ -124,6 +124,8 @@ fn import_path(from:&Path,target:&str)->Result<PathBuf,String>{
    if standard.is_file(){return Ok(standard)}
   }
  }
+ let development=PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("stdlib").join(requested);
+ if development.is_file(){return Ok(development)}
  Err(format!("Imported file '{}' was not found",path.display()))
 }
 fn expand_source(path:&Path,loaded:&mut std::collections::HashSet<PathBuf>,stack:&mut Vec<PathBuf>)->Result<String,String>{
@@ -292,7 +294,7 @@ fn list_packages(root:&Path)->Result<(),String>{
  Ok(())
 }
 fn help(){
- println!("Axi {}\n\nProject commands:\n  axi new <name>       Create a new project\n  axi init             Initialize the current directory\n  axi build            Build the current project with MSVC\n  axi run              Run the project with the Axi interpreter\n  axi check            Check the project entry file\n  axi clean            Remove the project build directory\n\nFile commands:\n  axi run <file.axi>\n  axi check <file.axi>\n  axi transpile <file.axi> [-o file.cpp]\n  axi build <file.axi>\n\nOther commands:\n  axi version",env!("CARGO_PKG_VERSION"))
+ println!("Axi {}\n\nProject commands:\n  axi new <name>       Create a new project\n  axi init             Initialize the current directory\n  axi build            Build the current project with MSVC\n  axi run              Run the project with the Axi interpreter\n  axi check            Check the project entry file\n  axi clean            Remove the project build directory\n  axi install <path>   Install a local package\n  axi uninstall <name> Remove a local package\n  axi list             List installed packages\n\nFile commands:\n  axi run <file.axi>\n  axi check <file.axi>\n  axi transpile <file.axi> [-o file.cpp]\n  axi build <file.axi>\n\nOther commands:\n  axi version",env!("CARGO_PKG_VERSION"))
 }
 fn main(){
  let a:Vec<String>=env::args().skip(1).collect();
