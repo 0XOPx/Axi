@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090b12">
+<meta name="description" content="Axi is a programming language with a tree-walking interpreter, C++ transpiler, and native MSVC build backend.">
+<title>Axi — A programming language that works</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#090b12;--panel:#101521;--panel2:#141c2b;--line:#222c3d;--text:#f4f6fb;--muted:#9aa7bc;--purple:#a78bfa;--cyan:#67e8f9;--green:#86efac;--mono:"DM Mono",Consolas,monospace;--sans:Manrope,Segoe UI,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{margin:0;background:radial-gradient(ellipse at 75% -15%,rgba(124,92,240,.16),transparent 38%),var(--bg);color:var(--text);font-family:var(--sans);line-height:1.65}
+a{color:inherit;text-decoration:none}
+button{font:inherit}
+.wrap{width:min(1120px,calc(100% - 44px));margin:auto}
+header{height:76px;position:sticky;top:0;z-index:10;background:rgba(9,11,18,.82);backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.07)}
+.nav{height:100%;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.brand{display:flex;align-items:center;gap:11px;font-size:19px;font-weight:800;letter-spacing:-.7px}
+.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#b9a2ff,#7654e8);color:#100d1c;font-size:21px;font-weight:800;box-shadow:0 5px 25px #8b5cf633}
+.links{display:flex;align-items:center;gap:27px;color:var(--muted);font-size:13px;font-weight:700}
+.links a:hover,.text-link:hover{color:white}
+.nav-cta,.button{display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:10px;padding:11px 17px;font-size:13px;font-weight:800;transition:transform .18s,border-color .18s,background .18s}
+.nav-cta,.primary{background:#a78bfa;color:#100d1c}
+.nav-cta:hover,.button:hover{transform:translateY(-2px)}
+.menu{display:none;background:none;color:white;border:1px solid var(--line);border-radius:9px;padding:8px 11px}
+.hero{padding:105px 0 91px;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:55px}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;border:1px solid #3b315b;background:#171329;color:#c9b9ff;border-radius:999px;padding:6px 11px;font:11px var(--mono);letter-spacing:.3px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px #86efac}
+h1{font-size:clamp(43px,6.2vw,72px);line-height:1.04;letter-spacing:-4px;margin:22px 0 20px;font-weight:800}
+.gradient{background:linear-gradient(100deg,#c4b5fd 10%,#8be9f5 90%);background-clip:text;-webkit-background-clip:text;color:transparent}
+.lead{font-size:17px;color:var(--muted);max-width:530px;line-height:1.8}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.primary{border:1px solid #bba8ff}
+.secondary{border:1px solid #343e51;background:#111725;color:#e5e9f2}
+.secondary:hover{border-color:#8290a8}
+.meta{display:flex;gap:19px;flex-wrap:wrap;margin-top:28px;color:#8f9bb0;font:11px var(--mono)}
+.meta span:before{content:"✓";color:var(--green);margin-right:7px}
+.terminal{border:1px solid #30384a;border-radius:16px;background:#0d121d;overflow:hidden;box-shadow:0 25px 90px #0008,0 0 70px #8b5cf51c;transform:rotate(1deg)}
+.term-top{height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #242d3e;color:#8390a6;font:11px var(--mono)}
+.traffic{display:flex;gap:6px}.traffic i{width:8px;height:8px;border-radius:50%;background:#fb7185}.traffic i:nth-child(2){background:#fbbf24}.traffic i:nth-child(3){background:#86efac}
+.code{padding:24px 23px 26px;font:13px/2 var(--mono);white-space:pre;overflow:auto;color:#dce5f5}
+.line-no{display:inline-block;width:25px;color:#526078;user-select:none}
+.kw{color:#c4b5fd}.fn{color:#67e8f9}.str{color:#a7f3d0}.comment{color:#718096}
+.term-bottom{padding:12px 17px;border-top:1px solid #242d3e;color:#91a0b7;font:10px var(--mono);display:flex;justify-content:space-between}
+section{padding:83px 0;border-top:1px solid rgba(255,255,255,.055)}
+.section-head{max-width:650px;margin-bottom:38px}
+.kicker{color:#b5a2ff;font:11px var(--mono);letter-spacing:1.4px;text-transform:uppercase}
+h2{font-size:clamp(30px,4vw,43px);line-height:1.15;letter-spacing:-1.8px;margin:12px 0}
+.section-head p,.muted{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.card{background:linear-gradient(145deg,#121a29,#0e131e);border:1px solid var(--line);border-radius:14px;padding:23px}
+.card-icon{width:39px;height:39px;border-radius:11px;background:#211c3a;color:#c4b5fd;display:grid;place-items:center;font-size:18px;margin-bottom:17px}
+.card h3{margin:0 0 8px;font-size:16px}.card p{margin:0;color:var(--muted);font-size:13px;line-height:1.8}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:stretch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.panel-title{padding:14px 18px;border-bottom:1px solid var(--line);font:11px var(--mono);color:#aab6ca;display:flex;justify-content:space-between}
+.panel pre{margin:0;padding:19px;overflow:auto;color:#dbe4f3;font:12px/1.9 var(--mono)}
+.purple{color:#c4b5fd}.cyan{color:#67e8f9}.green{color:#a7f3d0}.muted-code{color:#77859c}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;counter-reset:step}
+.step{padding:21px;border:1px solid var(--line);border-radius:13px;background:#0e1420}
+.step:before{counter-increment:step;content:"0" counter(step);font:12px var(--mono);color:#b9a5ff}
+.step h3{font-size:15px;margin:10px 0 5px}.step p{font-size:12px;color:var(--muted);margin:0}
+.inline-code{font:12px var(--mono);color:#bba8ff;background:#1a1930;padding:3px 6px;border-radius:5px}
+.command{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#0a0f19;border:1px solid #263146;border-radius:9px;padding:11px 13px;margin-top:12px;font:12px var(--mono);color:#cbd5e1}
+.copy{border:1px solid #344057;background:#151e2d;color:#cbd5e1;border-radius:6px;padding:5px 9px;font:10px var(--mono);cursor:pointer}
+.copy:hover{border-color:#a78bfa;color:white}
+.feature-list{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px}
+.feature{display:flex;gap:10px;color:#cbd5e1;font-size:13px}.feature b{color:var(--green)}
+.cta{border:1px solid #403765;border-radius:18px;padding:38px;background:radial-gradient(ellipse at 90% 0%,#3b286a55,transparent 55%),#111522;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.cta h2{margin-top:0}.cta p{margin:0;color:var(--muted);font-size:13px}
+footer{padding:30px 0 38px;color:#7f8ba0;font-size:11px}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:15px;border-top:1px solid var(--line);padding-top:23px}
+.foot-links{display:flex;gap:18px}
+@media(max-width:800px){.hero{grid-template-columns:1fr;padding:75px 0;gap:38px}.terminal{transform:none}.grid{grid-template-columns:1fr 1fr}.links{gap:15px}.split{grid-template-columns:1fr}.cta{align-items:flex-start;flex-direction:column}}
+@media(max-width:600px){.wrap{width:min(100% - 30px,1120px)}header{height:66px}.links{display:none;position:absolute;top:65px;left:0;right:0;background:#0d111b;border-bottom:1px solid var(--line);padding:18px 22px;flex-direction:column;align-items:flex-start}.links.open{display:flex}.menu{display:block}.nav-cta{display:none}h1{letter-spacing:-2.7px}.hero{padding:62px 0}.grid,.steps,.feature-list{grid-template-columns:1fr}section{padding:65px 0}.cta{padding:25px}.foot{align-items:flex-start;flex-direction:column}.code{font-size:11px;padding:18px}}
+</style>
+</head>
+<body>
+<header>
+<div class="wrap nav">
+<a class="brand" href="#home"><span class="mark">λ</span><span>Axi</span></a>
+<nav class="links" id="navlinks"><a href="#features">Features</a><a href="#language">Language</a><a href="#get-started">Get started</a><a href="#commands">CLI</a></nav>
+<a class="nav-cta" href="https://github.com/0XOPx/Axi/releases/latest">Download <span>↗</span></a>
+<button class="menu" id="menu" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+</div>
+</header>
+<main id="home">
+<div class="wrap hero">
+<div>
+<div class="eyebrow"><span class="dot"></span> VERSION 1.0.0 · NOW AVAILABLE</div>
+<h1>A language made to <span class="gradient">get things done.</span></h1>
+<p class="lead">Meet Axi: a programming language with clean syntax, a built-in interpreter, and a C++ transpiler that can produce native Windows executables with MSVC.</p>
+<div class="actions"><a class="button primary" href="https://github.com/0XOPx/Axi/releases/latest">↓ Get Axi for Windows</a><a class="button secondary" href="https://github.com/0XOPx/Axi">Explore on GitHub ↗</a></div>
+<div class="meta"><span>Rust implementation</span><span>C++20 output</span><span>Open source</span></div>
+</div>
+<div class="terminal">
+<div class="term-top"><div class="traffic"><i></i><i></i><i></i></div><span>hello.axi</span><span>AXI</span></div>
+<div class="code"><span class="line-no">1</span><span class="kw">fn</span> <span class="fn">main</span>() {
+<span class="line-no">2</span>    <span class="fn">print</span>(<span class="str">"Hello! I love cats! 🐈"</span>)
+<span class="line-no">3</span>    <span class="fn">print</span>(<span class="str">"And my mom too!"</span>)
+<span class="line-no">4</span>}
+<span class="line-no">5</span>
+<span class="line-no">6</span><span class="comment"># Small source. Real executable.</span></div>
+<div class="term-bottom"><span>axi run</span><span style="color:#86efac">● program finished successfully</span></div>
+</div>
+</div>
+<section id="features">
+<div class="wrap">
+<div class="section-head"><div class="kicker">WHY AXI</div><h2>One language. Multiple ways to run it.</h2><p>Start with the interpreter, generate C++ when you need it, or build a native executable on Windows.</p></div>
+<div class="grid">
+<article class="card"><div class="card-icon">⌁</div><h3>Tree-walking interpreter</h3><p>Run Axi source files directly with <span class="inline-code">axi run</span>. Iterate on your code without a separate compile step.</p></article>
+<article class="card"><div class="card-icon">⟶</div><h3>C++ transpiler</h3><p>Generate readable C++ source from Axi using <span class="inline-code">axi transpile</span>, with a C++20-oriented backend.</p></article>
+<article class="card"><div class="card-icon">▣</div><h3>Native Windows builds</h3><p>Use <span class="inline-code">axi build</span> to generate C++ and invoke Microsoft's C++ compiler to create an executable.</p></article>
+<article class="card"><div class="card-icon">⌘</div><h3>Project-based workflow</h3><p>Create projects with a manifest, a configured entry file, and a dedicated build output directory.</p></article>
+<article class="card"><div class="card-icon">⇄</div><h3>Source imports</h3><p>Import Axi Library files, source files, and installed local packages. Nested imports are supported.</p></article>
+<article class="card"><div class="card-icon">◎</div><h3>Useful built-ins</h3><p>Print, read input, measure strings and arrays, perform math, convert values, and inspect value types.</p></article>
+</div>
+</div>
+</section>
+<section id="language">
+<div class="wrap">
+<div class="section-head"><div class="kicker">THE LANGUAGE</div><h2>Readable syntax. Familiar building blocks.</h2><p>Axi uses braces for blocks, straightforward function declarations, and simple bindings.</p></div>
+<div class="split">
+<div class="panel"><div class="panel-title"><span>src/main.axi</span><span>AXI SOURCE</span></div><pre><span class="purple">let</span> language = <span class="green">"Axi"</span>
+<span class="purple">const</span> version = <span class="cyan">1.0</span>
+
+<span class="purple">fn</span> <span class="cyan">main</span>() {
+    <span class="purple">let</span> message = <span class="green">"Hello from "</span> + language
+    <span class="cyan">print</span>(message)
+    <span class="cyan">print</span>(<span class="green">"Version:"</span>)
+    <span class="cyan">print</span>(version)
+}</pre></div>
+<div class="panel"><div class="panel-title"><span>What you can write</span><span>OVERVIEW</span></div><pre><span class="muted-code">Bindings</span>       let / const
+<span class="muted-code">Functions</span>      fn name(args) { ... }
+<span class="muted-code">Conditions</span>     if / else
+<span class="muted-code">Loops</span>          while
+<span class="muted-code">Values</span>         numbers, strings, booleans
+<span class="muted-code">Collections</span>    arrays
+<span class="muted-code">Expressions</span>    arithmetic and comparisons
+<span class="muted-code">Comments</span>       # or //</pre></div>
+</div>
+<div class="feature-list"><div class="feature"><b>✓</b><span>Optional type annotations on bindings</span></div><div class="feature"><b>✓</b><span>Logical operators and unary expressions</span></div><div class="feature"><b>✓</b><span>Built-in input and output</span></div><div class="feature"><b>✓</b><span>Imports with duplicate and cycle handling</span></div></div>
+</div>
+</section>
+<section id="get-started">
+<div class="wrap">
+<div class="section-head"><div class="kicker">GET STARTED</div><h2>From zero to your first Axi project.</h2><p>Get the Windows release, open a terminal, and create a project.</p></div>
+<div class="steps">
+<div class="step"><h3>Download Axi</h3><p>Get the portable Windows ZIP or installer from GitHub Releases.</p></div>
+<div class="step"><h3>Create a project</h3><p>Use the Axi CLI to create a project folder and starter source file.</p></div>
+<div class="step"><h3>Run or build</h3><p>Run through the interpreter, or compile a native executable with MSVC.</p></div>
+</div>
+<div class="panel" style="margin-top:20px"><div class="panel-title"><span>Windows terminal</span><span>POWERSHELL / CMD</span></div><div style="padding:17px 19px">
+<div class="command"><span>axi new HelloAxi</span><button class="copy" data-copy="axi new HelloAxi">COPY</button></div>
+<div class="command"><span>cd HelloAxi</span><button class="copy" data-copy="cd HelloAxi">COPY</button></div>
+<div class="command"><span>axi run</span><button class="copy" data-copy="axi run">COPY</button></div>
+<div class="command"><span>axi check</span><button class="copy" data-copy="axi check">COPY</button></div>
+<div class="command"><span>axi build</span><button class="copy" data-copy="axi build">COPY</button></div>
+</div></div>
+<p class="muted" style="font-size:12px;margin-top:14px">Native builds require Windows and Microsoft Visual Studio 2022 or Build Tools with the Desktop development with C++ workload, with <span class="inline-code">cl.exe</span> available.</p>
+</div>
+</section>
+<section id="commands">
+<div class="wrap">
+<div class="section-head"><div class="kicker">COMMAND LINE</div><h2>Your workflow, from the terminal.</h2><p>The Axi CLI provides project commands and single-file commands.</p></div>
+<div class="split">
+<div class="panel"><div class="panel-title">PROJECT COMMANDS</div><pre><span class="cyan">axi new</span> &lt;name&gt;       Create a project
+<span class="cyan">axi init</span>            Initialize a directory
+<span class="cyan">axi run</span>             Run the project
+<span class="cyan">axi check</span>           Check the entry file
+<span class="cyan">axi build</span>           Build with MSVC
+<span class="cyan">axi clean</span>           Remove build output
+<span class="cyan">axi install</span> &lt;path&gt;  Install a local package
+<span class="cyan">axi uninstall</span> &lt;name&gt; Remove a package
+<span class="cyan">axi list</span>            List installed packages</pre></div>
+<div class="panel"><div class="panel-title">FILE COMMANDS</div><pre><span class="cyan">axi run</span> file.axi
+<span class="cyan">axi check</span> file.axi
+<span class="cyan">axi transpile</span> file.axi -o file.cpp
+<span class="cyan">axi build</span> file.axi
+<span class="cyan">axi version</span>
+
+<span class="muted-code">Project manifest: axi.toml</span>
+<span class="muted-code">Default entry: src/main.axi</span>
+<span class="muted-code">Build output: build/</span></pre></div>
+</div>
+<div class="panel" style="margin-top:18px"><div class="panel-title">AXI LIBRARY IMPORTS</div><pre><span class="purple">!import</span> &lt;math.al&gt;
+<span class="purple">!import</span> &lt;helpers.axi&gt;
+<span class="purple">!import</span> &lt;package:MyPackage&gt;</pre></div>
+</div>
+</section>
+<section>
+<div class="wrap"><div class="cta"><div><div class="kicker">READY TO TRY IT?</div><h2>Write a little Axi.</h2><p>Explore the source, grab the latest release, and build something.</p></div><div class="actions" style="margin:0"><a class="button primary" href="https://github.com/0XOPx/Axi/releases/latest">Download Axi ↗</a><a class="button secondary" href="https://github.com/0XOPx/Axi">View source ↗</a></div></div></div>
+</section>
+</main>
+<footer><div class="wrap foot"><span>© 2026 Axi · Made by OXOP</span><div class="foot-links"><a href="https://github.com/0XOPx/Axi">GitHub</a><a href="https://github.com/0XOPx/Axi/releases">Releases</a><a href="https://github.com/0XOPx/Axi/issues">Issues</a></div></div></footer>
+<script>
+const menu=document.getElementById("menu");
+const links=document.getElementById("navlinks");
+menu.addEventListener("click",()=>{const open=links.classList.toggle("open");menu.setAttribute("aria-expanded",String(open));});
+links.querySelectorAll("a").forEach(link=>link.addEventListener("click",()=>{links.classList.remove("open");menu.setAttribute("aria-expanded","false");}));
+document.querySelectorAll("[data-copy]").forEach(button=>button.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(button.dataset.copy);button.textContent="COPIED";setTimeout(()=>button.textContent="COPY",1300);}catch{button.textContent="COPY FAILED";setTimeout(()=>button.textContent="COPY",1300);}}));
+</script>
+</body>
+</html>
