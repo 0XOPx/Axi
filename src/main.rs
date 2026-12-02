@@ -244,6 +244,47 @@ fn project_run(root:&Path,p:&Project)->Result<(),String>{
  let ast=project_source(root,p)?;
  Vm::new().run(&ast)
 }
+fn copy_directory(source:&Path,destination:&Path)->Result<(),String>{
+ fs::create_dir_all(destination).map_err(|e|e.to_string())?;
+ for item in fs::read_dir(source).map_err(|e|e.to_string())?{
+  let item=item.map_err(|e|e.to_string())?;
+  let from=item.path();
+  let to=destination.join(item.file_name());
+  if from.is_dir(){copy_directory(&from,&to)?}else{fs::copy(&from,&to).map_err(|e|e.to_string())?;}
+ }
+ Ok(())
+}
+fn install_package(root:&Path,source:&Path)->Result<(),String>{
+ let manifest=source.join("axi.toml");
+ let value:toml::Value=fs::read_to_string(&manifest).map_err(|e|format!("Cannot read package manifest: {}",e))?.parse().map_err(|e|format!("Invalid package manifest: {}",e))?;
+ let package=value.get("package").and_then(toml::Value::as_table).ok_or("Package manifest is missing [package]")?;
+ let name=package.get("name").and_then(toml::Value::as_str).ok_or("Package manifest is missing [package].name")?;
+ if name.is_empty()||!name.chars().all(|c|c.is_ascii_alphanumeric()||c=='_'||c=='-'){return Err("Invalid package name".into())}
+ let destination=root.join("packages").join(name);
+ if destination.exists(){return Err(format!("Package '{}' is already installed",name))}
+ if !["src/lib.al","lib.al","src/lib.axi","lib.axi"].iter().any(|p|source.join(p).is_file()){return Err("Package must provide src/lib.al, lib.al, src/lib.axi, or lib.axi".into())}
+ fs::create_dir_all(destination.parent().unwrap()).map_err(|e|e.to_string())?;
+ copy_directory(source,&destination)?;
+ println!("Installed package '{}'",name);
+ Ok(())
+}
+fn uninstall_package(root:&Path,name:&str)->Result<(),String>{
+ if name.is_empty()||!name.chars().all(|c|c.is_ascii_alphanumeric()||c=='_'||c=='-'){return Err("Invalid package name".into())}
+ let path=root.join("packages").join(name);
+ if !path.is_dir(){return Err(format!("Package '{}' is not installed",name))}
+ fs::remove_dir_all(&path).map_err(|e|e.to_string())?;
+ println!("Uninstalled package '{}'",name);
+ Ok(())
+}
+fn list_packages(root:&Path)->Result<(),String>{
+ let path=root.join("packages");
+ if !path.is_dir(){println!("No packages installed");return Ok(())}
+ let mut names=vec![];
+ for item in fs::read_dir(path).map_err(|e|e.to_string())?{let item=item.map_err(|e|e.to_string())?;if item.path().is_dir(){names.push(item.file_name().to_string_lossy().to_string())}}
+ names.sort();
+ if names.is_empty(){println!("No packages installed")}else{for name in names{println!("{}",name)}}
+ Ok(())
+}
 fn help(){
  println!("Axi {}\n\nProject commands:\n  axi new <name>       Create a new project\n  axi init             Initialize the current directory\n  axi build            Build the current project with MSVC\n  axi run              Run the project with the Axi interpreter\n  axi check            Check the project entry file\n  axi clean            Remove the project build directory\n\nFile commands:\n  axi run <file.axi>\n  axi check <file.axi>\n  axi transpile <file.axi> [-o file.cpp]\n  axi build <file.axi>\n\nOther commands:\n  axi version",env!("CARGO_PKG_VERSION"))
 }
@@ -304,6 +345,20 @@ fn main(){
       _=>()
      }
     }
+   },
+   "install"=>{
+    let source=PathBuf::from(a.get(1).ok_or("Usage: axi install <local-package-directory>")?);
+    let root=project_root()?;
+    install_package(&root,&source)?;
+   },
+   "uninstall"=>{
+    let name=a.get(1).ok_or("Usage: axi uninstall <package-name>")?;
+    let root=project_root()?;
+    uninstall_package(&root,name)?;
+   },
+   "list"=>{
+    let root=project_root()?;
+    list_packages(&root)?;
    },
    "transpile"=>{
     let file=a.get(1).ok_or("Usage: axi transpile <file.axi> [-o file.cpp]")?;
