@@ -26,7 +26,7 @@ jobs:
         shell: pwsh
         run: |
           choco install nsis --yes --no-progress
-          $makensis = Join-Path $env:ProgramFiles 'NSIS\makensis.exe'
+          $makensis = (Get-Command makensis.exe -ErrorAction Stop).Source
           & $makensis installer/Axi.nsi
           if ($LASTEXITCODE -ne 0) { throw "NSIS compilation failed" }
           Move-Item Axi-Setup.exe dist/Axi-Setup.exe
