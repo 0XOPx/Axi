@@ -14,17 +14,27 @@ jobs:
         run: cargo test --all
       - name: Build Axi
         run: cargo build --release
-      - name: Package
+      - name: Prepare portable package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item target/release/axi.exe dist/Axi-Windows-x64.exe
-          Compress-Archive -Path dist/Axi-Windows-x64.exe -DestinationPath dist/Axi-Windows-x64.zip -Force
+          New-Item -ItemType Directory -Force dist/Axi | Out-Null
+          Copy-Item target/release/axi.exe dist/Axi/Axi-Windows-x64.exe
+          Copy-Item axi.bat dist/Axi/axi.bat
+          Copy-Item -Recurse stdlib dist/Axi/stdlib
+          Compress-Archive -Path dist/Axi/* -DestinationPath dist/Axi-Windows-x64.zip -Force
+      - name: Build NSIS installer
+        shell: pwsh
+        run: |
+          choco install nsis --yes --no-progress
+          $makensis = Join-Path $env:ProgramFiles 'NSIS\makensis.exe'
+          & $makensis installer/Axi.nsi
+          if ($LASTEXITCODE -ne 0) { throw "NSIS compilation failed" }
+          Move-Item Axi-Setup.exe dist/Axi-Setup.exe
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Axi ${{ github.ref_name }}
+          name: Axi \${{ github.ref_name }}
           generate_release_notes: true
           files: |
-            dist/Axi-Windows-x64.exe
+            dist/Axi-Setup.exe
             dist/Axi-Windows-x64.zip
