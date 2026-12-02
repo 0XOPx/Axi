@@ -284,21 +284,25 @@ fn copy_directory(source:&Path,destination:&Path)->Result<(),String>{
   let item=item.map_err(|e|e.to_string())?;
   let from=item.path();
   let to=destination.join(item.file_name());
-  if from.is_dir(){copy_directory(&from,&to)?}else{fs::copy(&from,&to).map_err(|e|e.to_string())?;}
+  let metadata=fs::symlink_metadata(&from).map_err(|e|e.to_string())?;
+  if metadata.file_type().is_symlink(){return Err(format!("Package contains an unsupported symbolic link: {}",from.display()))}
+  if metadata.is_dir(){copy_directory(&from,&to)?}else{fs::copy(&from,&to).map_err(|e|e.to_string())?;}
  }
  Ok(())
 }
 fn install_package(root:&Path,source:&Path)->Result<(),String>{
+ let source=fs::canonicalize(source).map_err(|e|format!("Cannot open package directory: {}",e))?;
  let manifest=source.join("axi.toml");
  let value:toml::Value=fs::read_to_string(&manifest).map_err(|e|format!("Cannot read package manifest: {}",e))?.parse().map_err(|e|format!("Invalid package manifest: {}",e))?;
  let package=value.get("package").and_then(toml::Value::as_table).ok_or("Package manifest is missing [package]")?;
  let name=package.get("name").and_then(toml::Value::as_str).ok_or("Package manifest is missing [package].name")?;
  if name.is_empty()||!name.chars().all(|c|c.is_ascii_alphanumeric()||c=='_'||c=='-'){return Err("Invalid package name".into())}
  let destination=root.join("packages").join(name);
+ if destination.starts_with(&source){return Err("Cannot install a package into itself".into())}
  if destination.exists(){return Err(format!("Package '{}' is already installed",name))}
  if !["src/lib.al","lib.al","src/lib.axi","lib.axi"].iter().any(|p|source.join(p).is_file()){return Err("Package must provide src/lib.al, lib.al, src/lib.axi, or lib.axi".into())}
  fs::create_dir_all(destination.parent().unwrap()).map_err(|e|e.to_string())?;
- copy_directory(source,&destination)?;
+ copy_directory(&source,&destination)?;
  println!("Installed package '{}'",name);
  Ok(())
 }
