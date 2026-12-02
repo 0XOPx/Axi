@@ -17,6 +17,7 @@ Unicode True
 
 Section "Axi"
   SetOutPath "$INSTDIR"
+  Delete "$INSTDIR\Axi-Windows-x64.exe"
   File "target\release\axi.exe"
   Rename "$INSTDIR\axi.exe" "$INSTDIR\Axi-Windows-x64.exe"
   File "axi.bat"
