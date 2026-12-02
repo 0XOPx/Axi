@@ -40,7 +40,7 @@ compiler = "msvc"
 axi init
 axi check
 axi run
-axi build
+axi build /emoji
 axi clean
 axi install .\MyPackage
 axi uninstall MyPackage
