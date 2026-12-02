@@ -12,7 +12,7 @@ Name "Axi"
 !if "${AXI_ARCH}" == "x86"
   OutFile "..\Axi-Setup-x86.exe"
   InstallDir "$PROGRAMFILES32\Axi"
-!else if "${AXI_ARCH}" == "ARM64"
+!elseif "${AXI_ARCH}" == "ARM64"
   OutFile "..\Axi-Setup-ARM64.exe"
   InstallDir "$PROGRAMFILES64\Axi"
 !else
