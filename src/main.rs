@@ -117,8 +117,14 @@ fn import_path(from:&Path,target:&str)->Result<PathBuf,String>{
  let base=from.parent().unwrap_or(Path::new("."));
  let path=base.join(requested);
  if !matches!(path.extension().and_then(|x|x.to_str()),Some("al"|"axi")){return Err(format!("Imports must use .al or .axi: '{}'",target))}
- if !path.is_file(){return Err(format!("Imported file '{}' was not found",path.display()))}
- Ok(path)
+ if path.is_file(){return Ok(path)}
+ if let Ok(executable)=env::current_exe(){
+  if let Some(directory)=executable.parent(){
+   let standard=directory.join("stdlib").join(requested);
+   if standard.is_file(){return Ok(standard)}
+  }
+ }
+ Err(format!("Imported file '{}' was not found",path.display()))
 }
 fn expand_source(path:&Path,loaded:&mut std::collections::HashSet<PathBuf>,stack:&mut Vec<PathBuf>)->Result<String,String>{
  let canonical=fs::canonicalize(path).map_err(|e|format!("Cannot open {}: {}",path.display(),e))?;
