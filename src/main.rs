@@ -260,7 +260,9 @@ fn project_build(root:&Path,p:&Project,emoji:bool)->Result<(),String>{
   let cl=compiler().ok_or("MSVC cl.exe not found. Use an x64 Native Tools prompt.")?;
   let standard=format!("/std:{}",p.cpp_standard);
   let mut command=Command::new(cl);
-  command.current_dir(root).args(["/nologo",&standard,"/EHsc"]);\n  if emoji{command.arg("/utf-8");}\n  command.arg(&cpp_path).arg(format!("/Fe:{}",exe_path.display()));
+  command.current_dir(root).args(["/nologo",&standard,"/EHsc"]);
+  if emoji{command.arg("/utf-8");}
+  command.arg(&cpp_path).arg(format!("/Fe:{}",exe_path.display()));
   let status=command.status().map_err(|e|format!("Could not start MSVC: {}",e))?;
   if !status.success(){return Err("MSVC compilation failed".into())}
   println!("Built {}",exe_path.display());
@@ -365,7 +367,10 @@ fn main(){
         let cpp_path=PathBuf::from("build/axi_generated.cpp");
         let exe_path=PathBuf::from(format!("build/{}.exe",Path::new(file).file_stem().unwrap_or_default().to_string_lossy()));
         fs::write(&cpp_path,cpp(&ast)).map_err(|e|e.to_string())?;
-        let mut command=Command::new(cl);\n        command.args(["/nologo","/std:c++20","/EHsc"]);\n        if emoji{command.arg("/utf-8");}\n        let status=command.arg(&cpp_path).arg(format!("/Fe:{}",exe_path.display())).status().map_err(|e|e.to_string())?;
+        let mut command=Command::new(cl);
+        command.args(["/nologo","/std:c++20","/EHsc"]);
+        if emoji{command.arg("/utf-8");}
+        let status=command.arg(&cpp_path).arg(format!("/Fe:{}",exe_path.display())).status().map_err(|e|e.to_string())?;
         if !status.success(){return Err("MSVC compilation failed".into())}
         println!("Built {}",exe_path.display());
        }
