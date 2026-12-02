@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090b12">
-<meta name="description" content="Download Axi v1.0.2 for Windows x64, x86, and ARM64. Choose the installer or portable ZIP.">
-<title>Download Axi v1.0.2</title>
+<meta name="description" content="Download the latest version of Axi for Windows x64, x86, and ARM64. Choose the installer or portable ZIP.">
+<title>Download Axi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -45,8 +45,8 @@ footer{padding:24px 0;border-top:1px solid var(--line);color:#7f8ba0;font-size:1
 <main class="wrap">
 <div class="kicker">LATEST RELEASE</div>
 <h1>Download Axi.</h1>
-<p class="lead">Axi v1.0.2 is available for Windows x64, x86, and ARM64. Choose your architecture and download either the installer or portable ZIP package.</p>
-<div class="release"><span></span> VERSION 1.0.2 · WINDOWS</div>
+<p class="lead" id="release-description">Download the latest version of Axi for Windows x64, x86, and ARM64. Choose your architecture and download either the installer or portable ZIP package.</p>
+<div class="release"><span></span> <span id="release-version">LATEST VERSION · WINDOWS</span></div>
 <div class="downloads">
 <section class="card">
 <div class="icon">▣</div>
@@ -79,5 +79,19 @@ footer{padding:24px 0;border-top:1px solid var(--line);color:#7f8ba0;font-size:1
 <p class="note">Looking for an older version or source code? Visit the <a href="https://github.com/0XOPx/Axi/releases" style="color:#c4b5fd">complete release list</a>.</p>
 </main>
 <footer><div class="wrap">© 2026 Axi · Made by OXOP</div></footer>
+<script>
+fetch("https://api.github.com/repos/0XOPx/Axi/releases/latest")
+.then(response => {
+if (!response.ok) throw new Error("Unable to load latest release");
+return response.json();
+})
+.then(release => {
+const version = release.tag_name || "Latest version";
+document.title = "Download Axi " + version;
+document.getElementById("release-description").textContent = "Axi " + version + " is available for Windows x64, x86, and ARM64. Choose your architecture and download either the installer or portable ZIP package.";
+document.getElementById("release-version").textContent = version.toUpperCase() + " · WINDOWS";
+})
+.catch(() => {});
+</script>
 </body>
 </html>
