@@ -1,6 +1,6 @@
 # Axi
 
-Axi is an experimental programming-language implementation written in Rust. It currently contains a small tree-walking interpreter and an early C++20 source generator intended for Microsoft Visual C++ (MSVC).
+Axi is an experimental programming-language implementation written in Rust. It includes a tree-walking interpreter and a C++ source generator with an MSVC native build backend.
 
 ## Build
 
@@ -9,17 +9,69 @@ cargo build
 cargo test
 ```
 
-## Commands
+## Create a project
 
 ```powershell
-cargo run -- run examples/hello.axi
-cargo run -- check examples/hello.axi
-cargo run -- transpile examples/hello.axi -o build/hello.cpp
-cargo run -- build examples/hello.axi
-cargo run -- version
+axi new HelloAxi
+cd HelloAxi
 ```
 
-The native build command requires Windows and Microsoft C++ Build Tools with `cl.exe` available.
+This creates:
+
+```text
+HelloAxi/
+├── axi.toml
+└── src/
+    └── main.axi
+```
+
+## Project manifest
+
+```toml
+[package]
+name = "HelloAxi"
+version = "1.0.0"
+entry = "src/main.axi"
+
+[build]
+output = "build"
+cpp_standard = "c++20"
+compiler = "msvc"
+```
+
+The `entry` path is relative to the project root. The build output directory must be a relative path without parent-directory traversal. Supported C++ standards are `c++17`, `c++20`, and `c++latest`. The current native compiler backend supports MSVC.
+
+## Project commands
+
+Run these commands from the project directory or one of its subdirectories:
+
+```powershell
+axi init
+axi check
+axi run
+axi build
+axi clean
+```
+
+- `axi init` initializes the current directory with an `axi.toml` and starter source file.
+- `axi check` parses the configured entry file.
+- `axi run` executes the entry file with the Axi interpreter.
+- `axi build` generates C++ and compiles it into `build/<package-name>.exe` using MSVC.
+- `axi clean` removes the configured build output directory.
+
+## File commands
+
+The original single-file commands remain available:
+
+```powershell
+axi run examples/hello.axi
+axi check examples/hello.axi
+axi transpile examples/hello.axi -o build/hello.cpp
+axi build examples/hello.axi
+axi version
+```
+
+Native builds require Windows and Microsoft C++ Build Tools with `cl.exe` available.
 
 ## Example
 
