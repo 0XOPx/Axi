@@ -61,7 +61,7 @@ impl Vm{
  X::C(n,a)=>{let v=a.iter().map(|x|self.ev(x)).collect::<Result<Vec<_>,_>>()?;self.call(n,v)}
  }}
  fn call(&mut self,n:&str,a:Vec<V>)->Result<V,String>{match n{"print"=>{println!("{}",a.first().unwrap_or(&V::Z));return Ok(V::Z)},"len"=>return match a.first(){Some(V::S(s))=>Ok(V::N(s.chars().count()as f64)),Some(V::A(v))=>Ok(V::N(v.len()as f64)),_=>Err("len expects string or array".into())},"input"=>{let mut s=String::new();std::io::stdin().read_line(&mut s).map_err(|e|e.to_string())?;return Ok(V::S(s.trim_end().into()))},_=>()}
- let f=self.f.get(n).ok_or_else(||format!("Unknown function '{}'",n))?.clone();if f.p.len()!=a.len(){return Err(format!("{} expects {} arguments",n,f.p.len()))}self.s.push(HashMap::new());for(p,v)in f.p.into_iter().zip(a){self.s.last_mut().unwrap().insert(p,v)}self.r=None;self.block(&f.b)?;let v=self.r.take().unwrap_or(V::Z);self.s.pop();Ok(v)}
+ let f=self.f.get(n).ok_or_else(||format!("Unknown function '{}'",n))?.clone();if f.p.len()!=a.len(){return Err(format!("{} expects {} arguments",n,f.p.len()))}self.s.push(HashMap::new());for(p,v)in f.p.into_iter().zip(a){self.s.last_mut().unwrap().insert(p,v);}self.r=None;self.block(&f.b)?;let v=self.r.take().unwrap_or(V::Z);self.s.pop();Ok(v)}
  fn st(&mut self,x:&St)->Result<(),String>{if self.r.is_some(){return Ok(())}match x{
  St::L(n,e)=>{let v=self.ev(e)?;self.s.last_mut().unwrap().insert(n.clone(),v);}
  St::F(n,p,b)=>{self.f.insert(n.clone(),Fun{p:p.clone(),b:b.clone()});}
