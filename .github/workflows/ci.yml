@@ -47,6 +47,12 @@ jobs:
           cargo run -- transpile examples/builtins.axi -o target/builtins.cpp
           cl /nologo /std:c++20 /EHsc target\builtins.cpp /Fe:target\builtins.exe
           ./target/builtins.exe
+      - name: Verify imported C++ libraries
+        shell: pwsh
+        run: |
+          cargo run -- transpile examples/imports.axi -o target/imports.cpp
+          cl /nologo /std:c++20 /EHsc target\imports.cpp /Fe:target\imports.exe
+          ./target/imports.exe
       - name: Verify Axi project workflow
         shell: pwsh
         run: |
