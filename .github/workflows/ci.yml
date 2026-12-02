@@ -21,6 +21,15 @@ jobs:
         run: cargo clippy --all-targets --all-features
       - name: Build
         run: cargo build --verbose
+      - name: Build release executable
+        run: cargo build --release
+      - name: Compile NSIS installer
+        shell: pwsh
+        run: |
+          choco install nsis --yes --no-progress
+          $makensis = (Get-Command makensis.exe -ErrorAction Stop).Source
+          & $makensis installer/Axi.nsi
+          if ($LASTEXITCODE -ne 0) { throw "NSIS compilation failed" }
       - name: Test
         run: cargo test --verbose
       - name: Verify CLI
