@@ -1,4 +1,5 @@
 !include "MUI2.nsh"
+!cd "${__FILEDIR__}\\.."
 
 Name "Axi"
 OutFile "Axi-Setup.exe"
