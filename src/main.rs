@@ -352,7 +352,9 @@ fn main(){
     clean_project(&root,&p)?;
    },
    "run"|"check"|"build"=>{
-    if let Some(file)=a.get(1){
+    let emoji=a.iter().skip(1).any(|x|x=="/emoji");
+    let file=a.iter().skip(1).find(|x|x.as_str()!="/emoji");
+    if let Some(file)=file{
      let ast=source(file)?;
      match a[0].as_str(){
       "run"=>Vm::new().run(&ast)?,
