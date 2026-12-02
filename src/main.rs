@@ -246,7 +246,7 @@ fn project_source(root:&Path,p:&Project)->Result<Vec<St>,String>{
  let entry=root.join(&p.entry);
  source(entry.to_str().ok_or("Entry path is not valid UTF-8")?)
 }
-fn project_build(root:&Path,p:&Project)->Result<(),String>{
+fn project_build(root:&Path,p:&Project,emoji:bool)->Result<(),String>{
  let ast=project_source(root,p)?;
  fs::create_dir_all(root.join(&p.output)).map_err(|e|e.to_string())?;
  let cpp_path=p.output.join(format!("{}.cpp",p.name));
@@ -260,7 +260,7 @@ fn project_build(root:&Path,p:&Project)->Result<(),String>{
   let cl=compiler().ok_or("MSVC cl.exe not found. Use an x64 Native Tools prompt.")?;
   let standard=format!("/std:{}",p.cpp_standard);
   let mut command=Command::new(cl);
-  command.current_dir(root).args(["/nologo",&standard,"/EHsc"]).arg(&cpp_path).arg(format!("/Fe:{}",exe_path.display()));
+  command.current_dir(root).args(["/nologo",&standard,"/EHsc"]);\n  if emoji{command.arg("/utf-8");}\n  command.arg(&cpp_path).arg(format!("/Fe:{}",exe_path.display()));
   let status=command.status().map_err(|e|format!("Could not start MSVC: {}",e))?;
   if !status.success(){return Err("MSVC compilation failed".into())}
   println!("Built {}",exe_path.display());
@@ -323,7 +323,7 @@ fn list_packages(root:&Path)->Result<(),String>{
  Ok(())
 }
 fn help(){
- println!("Axi {}\n\nProject commands:\n  axi new <name>       Create a new project\n  axi init             Initialize the current directory\n  axi build            Build the current project with MSVC\n  axi run              Run the project with the Axi interpreter\n  axi check            Check the project entry file\n  axi clean            Remove the project build directory\n  axi install <path>   Install a local package\n  axi uninstall <name> Remove a local package\n  axi list             List installed packages\n\nFile commands:\n  axi run <file.axi>\n  axi check <file.axi>\n  axi transpile <file.axi> [-o file.cpp]\n  axi build <file.axi>\n\nOther commands:\n  axi version",env!("CARGO_PKG_VERSION"))
+ println!("Axi {}\n\nProject commands:\n  axi new <name>       Create a new project\n  axi init             Initialize the current directory\n  axi build [/emoji]    Build the current project with MSVC and optional UTF-8 support\n  axi run              Run the project with the Axi interpreter\n  axi check            Check the project entry file\n  axi clean            Remove the project build directory\n  axi install <path>   Install a local package\n  axi uninstall <name> Remove a local package\n  axi list             List installed packages\n\nFile commands:\n  axi run <file.axi>\n  axi check <file.axi>\n  axi transpile <file.axi> [-o file.cpp]\n  axi build <file.axi> [/emoji]\n\nOther commands:\n  axi version",env!("CARGO_PKG_VERSION"))
 }
 fn main(){
  let a:Vec<String>=env::args().skip(1).collect();
@@ -365,7 +365,7 @@ fn main(){
         let cpp_path=PathBuf::from("build/axi_generated.cpp");
         let exe_path=PathBuf::from(format!("build/{}.exe",Path::new(file).file_stem().unwrap_or_default().to_string_lossy()));
         fs::write(&cpp_path,cpp(&ast)).map_err(|e|e.to_string())?;
-        let status=Command::new(cl).args(["/nologo","/std:c++20","/EHsc"]).arg(&cpp_path).arg(format!("/Fe:{}",exe_path.display())).status().map_err(|e|e.to_string())?;
+        let mut command=Command::new(cl);\n        command.args(["/nologo","/std:c++20","/EHsc"]);\n        if emoji{command.arg("/utf-8");}\n        let status=command.arg(&cpp_path).arg(format!("/Fe:{}",exe_path.display())).status().map_err(|e|e.to_string())?;
         if !status.success(){return Err("MSVC compilation failed".into())}
         println!("Built {}",exe_path.display());
        }
@@ -378,7 +378,7 @@ fn main(){
      match a[0].as_str(){
       "run"=>project_run(&root,&p)?,
       "check"=>project_check(&root,&p)?,
-      "build"=>project_build(&root,&p)?,
+      "build"=>project_build(&root,&p,emoji)?,
       _=>()
      }
     }
