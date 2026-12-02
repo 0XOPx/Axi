@@ -99,12 +99,170 @@ fn cpp(b:&[St])->String{
 }
 fn source(p:&str)->Result<Vec<St>,String>{let s=fs::read_to_string(p).map_err(|e|e.to_string())?;P::new(lex(&s)?).all()}
 fn compiler()->Option<PathBuf>{if let Ok(p)=env::var("PATH"){for d in env::split_paths(&p){let x=d.join("cl.exe");if x.exists(){return Some(x)}}}for r in [r"C:\Program Files\Microsoft Visual Studio\2022\Community",r"C:\Program Files\Microsoft Visual Studio\2022\Professional",r"C:\Program Files\Microsoft Visual Studio\2022\Enterprise",r"C:\Program Files\Microsoft Visual Studio\2022\BuildTools"]{if let Ok(v)=fs::read_dir(Path::new(r).join(r"VC\Tools\MSVC")){for x in v.flatten(){let c=x.path().join(r"bin\Hostx64\x64\cl.exe");if c.exists(){return Some(c)}}}}None}
-fn help(){println!("Axi {}\naxi run <file.axi>\naxi check <file.axi>\naxi transpile <file.axi> [-o file.cpp]\naxi build <file.axi>\naxi version",env!("CARGO_PKG_VERSION"))}
-fn main(){let a:Vec<String>=env::args().skip(1).collect();if a.is_empty(){help();return}let r:Result<(),String>=(||{match a[0].as_str(){
- "help"|"--help"|"-h"=>help(),"version"|"--version"=>println!("Axi {}",env!("CARGO_PKG_VERSION")),
- "run"|"check"|"transpile"|"build"=>{let f=a.get(1).ok_or("Expected source file")?;let ast=source(f)?;match a[0].as_str(){
- "run"=>Vm::new().run(&ast)?,"check"=>println!("{}: syntax check passed",f),
- "transpile"=>{let out=a.windows(2).find(|x|x[0]=="-o").map(|x|PathBuf::from(&x[1])).unwrap_or_else(||Path::new(f).with_extension("cpp"));if let Some(p)=out.parent(){fs::create_dir_all(p).map_err(|e|e.to_string())?}fs::write(&out,cpp(&ast)).map_err(|e|e.to_string())?;println!("Generated {}",out.display())},
- "build"=>{#[cfg(not(windows))]{return Err("Native builds require Windows and MSVC".into())}#[cfg(windows)]{let cl=compiler().ok_or("MSVC cl.exe not found. Use an x64 Native Tools prompt.")?;fs::create_dir_all("build").map_err(|e|e.to_string())?;let c=PathBuf::from("build/axi_generated.cpp");let e=PathBuf::from(format!("build/{}.exe",Path::new(f).file_stem().unwrap_or_default().to_string_lossy()));fs::write(&c,cpp(&ast)).map_err(|e|e.to_string())?;let s=Command::new(cl).args(["/nologo","/std:c++20","/EHsc"]).arg(&c).arg(format!("/Fe:{}",e.display())).status().map_err(|e|e.to_string())?;if !s.success(){return Err("MSVC compilation failed".into())}println!("Built {}",e.display())}}
- _=>()}}
- x=>return Err(format!("Unknown command '{}'",x))}Ok(())})();if let Err(e)=r{eprintln!("axi: {}",e);std::process::exit(1)}}
+#[derive(Clone,Debug)]
+struct Project {
+ name:String,
+ entry:PathBuf,
+ output:PathBuf,
+ cpp_standard:String,
+ compiler:String,
+}
+fn read_project(root:&Path)->Result<Project,String>{
+ let manifest=root.join("axi.toml");
+ let text=fs::read_to_string(&manifest).map_err(|e|format!("Cannot read {}: {}",manifest.display(),e))?;
+ let value:toml::Value=text.parse().map_err(|e|format!("Invalid axi.toml: {}",e))?;
+ let package=value.get("package").and_then(toml::Value::as_table).ok_or("axi.toml is missing [package]")?;
+ let build=value.get("build").and_then(toml::Value::as_table);
+ let name=package.get("name").and_then(toml::Value::as_str).ok_or("[package].name must be a string")?.to_string();
+ let entry=package.get("entry").and_then(toml::Value::as_str).unwrap_or("src/main.axi");
+ let output=build.and_then(|x|x.get("output")).and_then(toml::Value::as_str).unwrap_or("build");
+ let cpp_standard=build.and_then(|x|x.get("cpp_standard")).and_then(toml::Value::as_str).unwrap_or("c++20");
+ let compiler=build.and_then(|x|x.get("compiler")).and_then(toml::Value::as_str).unwrap_or("msvc");
+ if name.trim().is_empty(){return Err("[package].name cannot be empty".into())}
+ if !["c++17","c++20","c++latest"].contains(&cpp_standard){return Err(format!("Unsupported C++ standard '{}'",cpp_standard))}
+ if compiler!="msvc"{return Err(format!("Unsupported compiler '{}'; currently only 'msvc' is supported",compiler))}
+ let output_path=PathBuf::from(output);
+ if output_path.is_absolute()||output_path.components().any(|x|matches!(x,std::path::Component::ParentDir)){return Err("[build].output must be a relative path without '..'".into())}
+ Ok(Project{name,entry:PathBuf::from(entry),output:output_path,cpp_standard:cpp_standard.into(),compiler:compiler.into()})
+}
+fn project_root()->Result<PathBuf,String>{
+ let mut current=env::current_dir().map_err(|e|e.to_string())?;
+ loop{
+  if current.join("axi.toml").is_file(){return Ok(current)}
+  if !current.pop(){break}
+ }
+ Err("axi.toml not found in this directory or its parents".into())
+}
+fn project_template(name:&str)->String{
+ format!("[package]\nname = {:?}\nversion = \"1.0.0\"\nentry = \"src/main.axi\"\n\n[build]\noutput = \"build\"\ncpp_standard = \"c++20\"\ncompiler = \"msvc\"\n",name)
+}
+fn init_project(root:&Path,name:&str)->Result<(),String>{
+ fs::create_dir_all(root).map_err(|e|e.to_string())?;
+ let manifest=root.join("axi.toml");
+ if manifest.exists(){return Err(format!("{} already exists",manifest.display()))}
+ fs::write(&manifest,project_template(name)).map_err(|e|e.to_string())?;
+ let src=root.join("src");
+ fs::create_dir_all(&src).map_err(|e|e.to_string())?;
+ let entry=src.join("main.axi");
+ if !entry.exists(){fs::write(&entry,"fn main() {\n    print(\"Hello from Axi\")\n}\n").map_err(|e|e.to_string())?}
+ println!("Created Axi project '{}'",name);
+ println!("  {}",manifest.display());
+ println!("  {}",entry.display());
+ Ok(())
+}
+fn clean_project(root:&Path,p:&Project)->Result<(),String>{
+ let output=root.join(&p.output);
+ if output.exists(){fs::remove_dir_all(&output).map_err(|e|format!("Cannot remove {}: {}",output.display(),e))?}
+ println!("Cleaned {}",p.output.display());
+ Ok(())
+}
+fn project_source(root:&Path,p:&Project)->Result<Vec<St>,String>{
+ let entry=root.join(&p.entry);
+ source(entry.to_str().ok_or("Entry path is not valid UTF-8")?)
+}
+fn project_build(root:&Path,p:&Project)->Result<(),String>{
+ let ast=project_source(root,p)?;
+ fs::create_dir_all(root.join(&p.output)).map_err(|e|e.to_string())?;
+ let cpp_path=p.output.join(format!("{}.cpp",p.name));
+ let exe_path=p.output.join(format!("{}.exe",p.name));
+ let cpp_full=root.join(&cpp_path);
+ fs::write(&cpp_full,cpp(&ast)).map_err(|e|e.to_string())?;
+ #[cfg(not(windows))]
+ {let _=(root,p,cpp_path,exe_path);return Err("Native project builds require Windows and MSVC".into())}
+ #[cfg(windows)]
+ {
+  let cl=compiler().ok_or("MSVC cl.exe not found. Use an x64 Native Tools prompt.")?;
+  let standard=format!("/std:{}",p.cpp_standard);
+  let mut command=Command::new(cl);
+  command.current_dir(root).args(["/nologo",&standard,"/EHsc"]).arg(&cpp_path).arg(format!("/Fe:{}",exe_path.display()));
+  let status=command.status().map_err(|e|format!("Could not start MSVC: {}",e))?;
+  if !status.success(){return Err("MSVC compilation failed".into())}
+  println!("Built {}",exe_path.display());
+  Ok(())
+ }
+}
+fn project_check(root:&Path,p:&Project)->Result<(),String>{
+ let entry=root.join(&p.entry);
+ project_source(root,p)?;
+ println!("{}: syntax check passed",entry.display());
+ Ok(())
+}
+fn project_run(root:&Path,p:&Project)->Result<(),String>{
+ let ast=project_source(root,p)?;
+ Vm::new().run(&ast)
+}
+fn help(){
+ println!("Axi {}\n\nProject commands:\n  axi new <name>       Create a new project\n  axi init             Initialize the current directory\n  axi build            Build the current project with MSVC\n  axi run              Run the project with the Axi interpreter\n  axi check            Check the project entry file\n  axi clean            Remove the project build directory\n\nFile commands:\n  axi run <file.axi>\n  axi check <file.axi>\n  axi transpile <file.axi> [-o file.cpp]\n  axi build <file.axi>\n\nOther commands:\n  axi version",env!("CARGO_PKG_VERSION"))
+}
+fn main(){
+ let a:Vec<String>=env::args().skip(1).collect();
+ if a.is_empty(){help();return}
+ let r:Result<(),String>=(||{
+  match a[0].as_str(){
+   "help"|"--help"|"-h"=>help(),
+   "version"|"--version"=>println!("Axi {}",env!("CARGO_PKG_VERSION")),
+   "new"=>{
+    let name=a.get(1).ok_or("Usage: axi new <name>")?;
+    let path=PathBuf::from(name);
+    if path.exists(){return Err(format!("'{}' already exists",name))}
+    let project_name=path.file_name().and_then(|x|x.to_str()).ok_or("Invalid project name")?;
+    init_project(&path,project_name)?;
+   },
+   "init"=>{
+    let root=env::current_dir().map_err(|e|e.to_string())?;
+    let name=root.file_name().and_then(|x|x.to_str()).unwrap_or("AxiProject");
+    init_project(&root,name)?;
+   },
+   "clean"=>{
+    let root=project_root()?;
+    let p=read_project(&root)?;
+    clean_project(&root,&p)?;
+   },
+   "run"|"check"|"build"=>{
+    if let Some(file)=a.get(1){
+     let ast=source(file)?;
+     match a[0].as_str(){
+      "run"=>Vm::new().run(&ast)?,
+      "check"=>println!("{}: syntax check passed",file),
+      "build"=>{
+       #[cfg(not(windows))]
+       {return Err("Native builds require Windows and MSVC".into())}
+       #[cfg(windows)]
+       {
+        let cl=compiler().ok_or("MSVC cl.exe not found. Use an x64 Native Tools prompt.")?;
+        fs::create_dir_all("build").map_err(|e|e.to_string())?;
+        let cpp_path=PathBuf::from("build/axi_generated.cpp");
+        let exe_path=PathBuf::from(format!("build/{}.exe",Path::new(file).file_stem().unwrap_or_default().to_string_lossy()));
+        fs::write(&cpp_path,cpp(&ast)).map_err(|e|e.to_string())?;
+        let status=Command::new(cl).args(["/nologo","/std:c++20","/EHsc"]).arg(&cpp_path).arg(format!("/Fe:{}",exe_path.display())).status().map_err(|e|e.to_string())?;
+        if !status.success(){return Err("MSVC compilation failed".into())}
+        println!("Built {}",exe_path.display());
+       }
+      },
+      _=>()
+     }
+    }else{
+     let root=project_root()?;
+     let p=read_project(&root)?;
+     match a[0].as_str(){
+      "run"=>project_run(&root,&p)?,
+      "check"=>project_check(&root,&p)?,
+      "build"=>project_build(&root,&p)?,
+      _=>()
+     }
+    }
+   },
+   "transpile"=>{
+    let file=a.get(1).ok_or("Usage: axi transpile <file.axi> [-o file.cpp]")?;
+    let ast=source(file)?;
+    let output=a.windows(2).find(|x|x[0]=="-o").map(|x|PathBuf::from(&x[1])).unwrap_or_else(||Path::new(file).with_extension("cpp"));
+    if let Some(parent)=output.parent(){fs::create_dir_all(parent).map_err(|e|e.to_string())?}
+    fs::write(&output,cpp(&ast)).map_err(|e|e.to_string())?;
+    println!("Generated {}",output.display());
+   },
+   command=>return Err(format!("Unknown command '{}'",command))
+  }
+  Ok(())
+ })();
+ if let Err(e)=r{eprintln!("axi: {}",e);std::process::exit(1)}
+}
