@@ -29,9 +29,6 @@ Section "Axi"
   CreateShortcut "$SMPROGRAMS\Axi\Axi Command Prompt.lnk" "$COMSPEC" '/k "$INSTDIR\axi.bat"'
   CreateShortcut "$SMPROGRAMS\Axi\Uninstall Axi.lnk" "$INSTDIR\Uninstall.exe"
   nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\path.ps1" -Action Install -InstallPath "$INSTDIR"'
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Axi" "DisplayName" "Axi"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Axi" "UninstallString" '"$INSTDIR\Uninstall.exe"'
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Axi" "InstallLocation" "$INSTDIR"
 SectionEnd
 
 Section "Uninstall"
@@ -39,7 +36,6 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\Axi\Axi Command Prompt.lnk"
   Delete "$SMPROGRAMS\Axi\Uninstall Axi.lnk"
   RMDir "$SMPROGRAMS\Axi"
-  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Axi"
   RMDir /r "$INSTDIR\stdlib"
   Delete "$INSTDIR\Axi-Windows-x64.exe"
   Delete "$INSTDIR\axi.bat"
