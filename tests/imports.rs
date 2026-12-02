@@ -58,3 +58,13 @@ fn imports_installed_standard_library() {
     assert!(String::from_utf8_lossy(&output.stdout).contains("144"));
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn numeric_and_conversion_builtins_work() {
+    let output = Command::new(env!("CARGO_BIN_EXE_axi")).args(["run", "examples/builtins.axi"]).output().unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    for expected in ["4", "9", "3", "4", "3", "4", "9", "42", "12.5", "true"] {
+        assert!(stdout.lines().any(|line| line == expected), "Missing {expected} in {stdout}");
+    }
+}
