@@ -41,6 +41,12 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
       - name: Compile generated C++ with MSVC
         run: cl /nologo /std:c++20 /EHsc target\hello.cpp /Fe:target\hello.exe
+      - name: Verify C++ built-in support
+        shell: pwsh
+        run: |
+          cargo run -- transpile examples/builtins.axi -o target/builtins.cpp
+          cl /nologo /std:c++20 /EHsc target\builtins.cpp /Fe:target\builtins.exe
+          ./target/builtins.exe
       - name: Verify Axi project workflow
         shell: pwsh
         run: |
