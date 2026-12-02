@@ -1,8 +1,7 @@
 !include "MUI2.nsh"
-!cd "${__FILEDIR__}\.."
 
 Name "Axi"
-OutFile "Axi-Setup.exe"
+OutFile "..\Axi-Setup.exe"
 InstallDir "$PROGRAMFILES64\Axi"
 RequestExecutionLevel admin
 Unicode True
@@ -19,12 +18,12 @@ Unicode True
 Section "Axi"
   SetOutPath "$INSTDIR"
   Delete "$INSTDIR\Axi-Windows-x64.exe"
-  File "target\release\axi.exe"
+  File "..\target\release\axi.exe"
   Rename "$INSTDIR\axi.exe" "$INSTDIR\Axi-Windows-x64.exe"
-  File "axi.bat"
-  File "installer\path.ps1"
+  File "..\axi.bat"
+  File "path.ps1"
   SetOutPath "$INSTDIR\stdlib"
-  File /r "stdlib\*"
+  File /r "..\stdlib\*"
   SetOutPath "$INSTDIR"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateDirectory "$SMPROGRAMS\Axi"
