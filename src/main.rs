@@ -120,10 +120,10 @@ fn import_path(from:&Path,target:&str)->Result<PathBuf,String>{
  if !path.is_file(){return Err(format!("Imported file '{}' was not found",path.display()))}
  Ok(path)
 }
-fn load_source(path:&Path,loaded:&mut std::collections::HashSet<PathBuf>,stack:&mut Vec<PathBuf>)->Result<Vec<St>,String>{
+fn expand_source(path:&Path,loaded:&mut std::collections::HashSet<PathBuf>,stack:&mut Vec<PathBuf>)->Result<String,String>{
  let canonical=fs::canonicalize(path).map_err(|e|format!("Cannot open {}: {}",path.display(),e))?;
  if stack.contains(&canonical){return Err(format!("Circular import detected: {}",canonical.display()))}
- if !loaded.insert(canonical.clone()){return Ok(vec![])}
+ if !loaded.insert(canonical.clone()){return Ok(String::new())}
  stack.push(canonical.clone());
  let text=fs::read_to_string(&canonical).map_err(|e|e.to_string())?;
  let mut combined=String::new();
@@ -135,24 +135,21 @@ fn load_source(path:&Path,loaded:&mut std::collections::HashSet<PathBuf>,stack:&
    let target=&rest[1..rest.len()-1];
    if target.is_empty(){return Err(format!("{}:{}: import path cannot be empty",canonical.display(),index+1))}
    let imported=import_path(&canonical,target).map_err(|e|format!("{}:{}: {}",canonical.display(),index+1,e))?;
-   let statements=load_source(&imported,loaded,stack)?;
-   let mut generated=String::new();
-   for statement in statements{let _=statement; }
-   let imported_text=fs::read_to_string(&imported).map_err(|e|e.to_string())?;
-   let _=generated;
-   combined.push_str(&format!("\n{}\n",imported_text));
+   combined.push_str(&expand_source(&imported,loaded,stack)?);
+   combined.push('\n');
   }else{
    combined.push_str(line);
    combined.push('\n');
   }
  }
  stack.pop();
- P::new(lex(&combined)?).all()
+ Ok(combined)
 }
 fn source(p:&str)->Result<Vec<St>,String>{
  let mut loaded=std::collections::HashSet::new();
  let mut stack=Vec::new();
- load_source(Path::new(p),&mut loaded,&mut stack)
+ let text=expand_source(Path::new(p),&mut loaded,&mut stack)?;
+ P::new(lex(&text)?).all()
 }
 fn compiler()->Option<PathBuf>{if let Ok(p)=env::var("PATH"){for d in env::split_paths(&p){let x=d.join("cl.exe");if x.exists(){return Some(x)}}}for r in [r"C:\Program Files\Microsoft Visual Studio\2022\Community",r"C:\Program Files\Microsoft Visual Studio\2022\Professional",r"C:\Program Files\Microsoft Visual Studio\2022\Enterprise",r"C:\Program Files\Microsoft Visual Studio\2022\BuildTools"]{if let Ok(v)=fs::read_dir(Path::new(r).join(r"VC\Tools\MSVC")){for x in v.flatten(){let c=x.path().join(r"bin\Hostx64\x64\cl.exe");if c.exists(){return Some(c)}}}}None}
 #[derive(Clone,Debug)]
