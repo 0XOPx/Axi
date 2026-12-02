@@ -1,6 +1,8 @@
 # Imports
 
-Axi supports source imports from .al library files and .axi source files.
+Axi supports imports from .al library files, .axi source files, the installed standard library, and local project packages.
+
+## Source imports
 
 Use an import directive at the top level:
 
@@ -11,17 +13,36 @@ Use an import directive at the top level:
 
 Relative paths are resolved from the directory containing the importing file. Imports can contain other imports. A file is loaded once per compilation unit, and circular imports are reported as errors.
 
-Project-local packages are resolved from the project's packages directory. A package named json can expose one of these entry files:
+## Standard library
 
-- packages/json/src/lib.al
-- packages/json/lib.al
-- packages/json/src/lib.axi
-- packages/json/lib.axi
+The Axi distribution includes starter libraries such as `math.al` and `string.al`. The interpreter searches beside the Axi executable in its `stdlib` directory. Cargo development builds also search the repository's `stdlib` directory.
 
-Import it with:
+## Local packages
 
-```axi
-!import <package:json>
+A package must have an `axi.toml` file with a `[package]` section and a valid package name. It must expose one of these library entry files:
+
+- `src/lib.al`
+- `lib.al`
+- `src/lib.axi`
+- `lib.axi`
+
+Install a local package from a directory:
+
+```powershell
+axi install .\MyPackage
 ```
 
-Package installation and publishing commands are planned for a later package-manager milestone.
+Import the package by its manifest name:
+
+```axi
+!import <package:MyPackage>
+```
+
+List and remove installed packages:
+
+```powershell
+axi list
+axi uninstall MyPackage
+```
+
+Packages are copied into the current project's `packages` directory. Package installation currently supports local directories. A hosted package index, remote downloads, version resolution, and publishing are not implemented yet.
