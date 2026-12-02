@@ -32,3 +32,12 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
       - name: Compile generated C++ with MSVC
         run: cl /nologo /std:c++20 /EHsc target\hello.cpp /Fe:target\hello.exe
+      - name: Verify Axi project workflow
+        shell: pwsh
+        run: |
+          cargo run -- new target/ProjectSmoke
+          Push-Location target/ProjectSmoke
+          cargo run --manifest-path ../../Cargo.toml -- check
+          cargo run --manifest-path ../../Cargo.toml -- build
+          ./build/ProjectSmoke.exe
+          Pop-Location
