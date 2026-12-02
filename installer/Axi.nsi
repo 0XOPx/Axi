@@ -1,8 +1,24 @@
 !include "MUI2.nsh"
 
+!ifndef AXI_ARCH
+  !define AXI_ARCH "x64"
+!endif
+
+!ifndef AXI_BINARY
+  !define AXI_BINARY "..\target\release\axi.exe"
+!endif
+
 Name "Axi"
-OutFile "..\Axi-Setup.exe"
-InstallDir "$PROGRAMFILES64\Axi"
+!if "${AXI_ARCH}" == "x86"
+  OutFile "..\Axi-Setup-x86.exe"
+  InstallDir "$PROGRAMFILES32\Axi"
+!else if "${AXI_ARCH}" == "ARM64"
+  OutFile "..\Axi-Setup-ARM64.exe"
+  InstallDir "$PROGRAMFILES64\Axi"
+!else
+  OutFile "..\Axi-Setup.exe"
+  InstallDir "$PROGRAMFILES64\Axi"
+!endif
 RequestExecutionLevel admin
 Unicode True
 
@@ -18,8 +34,10 @@ Unicode True
 Section "Axi"
   SetOutPath "$INSTDIR"
   Delete "$INSTDIR\Axi-Windows-x64.exe"
-  File "..\target\release\axi.exe"
-  Rename "$INSTDIR\axi.exe" "$INSTDIR\Axi-Windows-x64.exe"
+  Delete "$INSTDIR\Axi-Windows-x86.exe"
+  Delete "$INSTDIR\Axi-Windows-ARM64.exe"
+  File "${AXI_BINARY}"
+  Rename "$INSTDIR\axi.exe" "$INSTDIR\Axi-Windows-${AXI_ARCH}.exe"
   File "..\axi.bat"
   File "path.ps1"
   SetOutPath "$INSTDIR\stdlib"
@@ -39,6 +57,8 @@ Section "Uninstall"
   RMDir "$SMPROGRAMS\Axi"
   RMDir /r "$INSTDIR\stdlib"
   Delete "$INSTDIR\Axi-Windows-x64.exe"
+  Delete "$INSTDIR\Axi-Windows-x86.exe"
+  Delete "$INSTDIR\Axi-Windows-ARM64.exe"
   Delete "$INSTDIR\axi.bat"
   Delete "$INSTDIR\path.ps1"
   Delete "$INSTDIR\Uninstall.exe"
