@@ -1,26 +1,28 @@
-# Axi
+<h1 align="center">Axi</h1>
+<div align="center"><img src="axi.png"></div>
+
 
 Axi is a programming language implemented in Rust. It includes a tree-walking interpreter, a C++ source generator, an MSVC native build backend, source imports, and project-local packages.
 
 ## Build
 
-\`\`\`powershell
+```powershell
 cargo build
 cargo test
-\`\`\`
+```
 
 ## Create a project
 
-\`\`\`powershell
+```powershell
 axi new HelloAxi
 cd HelloAxi
-\`\`\`
+```
 
 This creates an \`axi.toml\` project manifest and \`src/main.axi\`.
 
 ## Project manifest
 
-\`\`\`toml
+```toml
 [package]
 name = "HelloAxi"
 version = "1.0.0"
@@ -30,11 +32,11 @@ entry = "src/main.axi"
 output = "build"
 cpp_standard = "c++20"
 compiler = "msvc"
-\`\`\`
+```
 
 ## Commands
 
-\`\`\`powershell
+```powershell
 axi init
 axi check
 axi run
@@ -43,7 +45,7 @@ axi clean
 axi install .\MyPackage
 axi uninstall MyPackage
 axi list
-\`\`\`
+```
 
 The interpreter includes `print`, `input`, `len`, `abs`, `sqrt`, `floor`, `ceil`, `round`, `min`, `max`, `str`, `number`, and `type` built-ins. The C++ transpiler supports these built-ins as well.
 
@@ -53,11 +55,11 @@ The package commands operate on local package directories. A package must contai
 
 Import Axi Library files and Axi source files:
 
-\`\`\`axi
+```axi
 !import <math.al>
 !import <helpers.axi>
 !import <package:MyPackage>
-\`\`\`
+```
 
 Relative imports are resolved from the importing file. Installed standard-library files are also searched beside the Axi executable. Nested imports are supported, duplicate files are loaded once, and circular imports produce an error.
 
@@ -65,13 +67,13 @@ See [Import documentation](docs/IMPORTS.md).
 
 ## Single-file commands
 
-\`\`\`powershell
+```powershell
 axi run examples/hello.axi
 axi check examples/hello.axi
 axi transpile examples/hello.axi -o build/hello.cpp
 axi build examples/hello.axi
 axi version
-\`\`\`
+```
 
 ## Windows distribution
 
