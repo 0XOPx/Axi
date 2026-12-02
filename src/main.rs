@@ -83,7 +83,18 @@ fn cb(b:&[St],d:usize,o:&mut String){let p="    ".repeat(d);for s in b{match s{
  St::I(c,a,b)=>{o.push_str(&format!("{}if ({}) {{\n",p,ce(c)));cb(a,d+1,o);if b.is_empty(){o.push_str(&format!("{}}}\n",p))}else{o.push_str(&format!("{}}} else {{\n",p));cb(b,d+1,o);o.push_str(&format!("{}}}\n",p))}},
  St::W(c,b)=>{o.push_str(&format!("{}while ({}) {{\n",p,ce(c)));cb(b,d+1,o);o.push_str(&format!("{}}}\n",p));}
 }}}
-fn cpp(b:&[St])->String{let mut s=String::new();cb(b,1,&mut s);format!("#include <iostream>\n#include <string>\n#include <vector>\nvoid axi_print(const auto& v) {{ std::cout << v << std::endl; }}\nint main() {{\n{}    return 0;\n}}\n",s)}
+fn cpp(b:&[St])->String{
+ let mut functions=String::new();
+ let mut body=String::new();
+ for item in b {
+  match item {
+   St::F(name,_,statements) if name=="main" => cb(statements,1,&mut body),
+   St::F(_,_,_) => cb(std::slice::from_ref(item),0,&mut functions),
+   _ => cb(std::slice::from_ref(item),1,&mut body),
+  }
+ }
+ format!("#include <iostream>\\n#include <string>\\n#include <vector>\\nvoid axi_print(const auto& v) {{ std::cout << v << std::endl; }}\\n{}int main() {{\\n{}    return 0;\\n}}\\n",functions,body)
+}
 fn source(p:&str)->Result<Vec<St>,String>{let s=fs::read_to_string(p).map_err(|e|e.to_string())?;P::new(lex(&s)?).all()}
 fn compiler()->Option<PathBuf>{if let Ok(p)=env::var("PATH"){for d in env::split_paths(&p){let x=d.join("cl.exe");if x.exists(){return Some(x)}}}for r in [r"C:\Program Files\Microsoft Visual Studio\2022\Community",r"C:\Program Files\Microsoft Visual Studio\2022\Professional",r"C:\Program Files\Microsoft Visual Studio\2022\Enterprise",r"C:\Program Files\Microsoft Visual Studio\2022\BuildTools"]{if let Ok(v)=fs::read_dir(Path::new(r).join("VC\Tools\MSVC")){for x in v.flatten(){let c=x.path().join("bin\Hostx64\x64\cl.exe");if c.exists(){return Some(c)}}}}None}
 fn help(){println!("Axi {}\naxi run <file.axi>\naxi check <file.axi>\naxi transpile <file.axi> [-o file.cpp]\naxi build <file.axi>\naxi version",env!("CARGO_PKG_VERSION"))}
