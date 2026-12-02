@@ -97,7 +97,63 @@ fn cpp(b:&[St])->String{
  }
  format!("#include <iostream>\n#include <string>\n#include <vector>\ntemplate <typename T> void axi_print(const T& v) {{ std::cout << v << std::endl; }}\n{}{}int main() {{\n{}    return 0;\n}}\n",globals,functions,body)
 }
-fn source(p:&str)->Result<Vec<St>,String>{let s=fs::read_to_string(p).map_err(|e|e.to_string())?;P::new(lex(&s)?).all()}
+fn find_project_root(start:&Path)->Option<PathBuf>{
+ let mut current=Some(start);
+ while let Some(path)=current{
+  if path.join("axi.toml").is_file(){return Some(path.to_path_buf())}
+  current=path.parent();
+ }
+ None
+}
+fn import_path(from:&Path,target:&str)->Result<PathBuf,String>{
+ if let Some(name)=target.strip_prefix("package:"){
+  if name.is_empty()||!name.chars().all(|c|c.is_ascii_alphanumeric()||c=='_'||c=='-'){return Err(format!("Invalid package name '{}'",name))}
+  let root=find_project_root(from.parent().unwrap_or(from)).ok_or("Package imports require an Axi project")?;
+  let candidates=[root.join("packages").join(name).join("src/lib.al"),root.join("packages").join(name).join("lib.al"),root.join("packages").join(name).join("src/lib.axi"),root.join("packages").join(name).join("lib.axi")];
+  return candidates.into_iter().find(|p|p.is_file()).ok_or_else(||format!("Package '{}' is not installed",name));
+ }
+ let requested=Path::new(target);
+ if requested.is_absolute(){return Err("Absolute import paths are not supported".into())}
+ let base=from.parent().unwrap_or(Path::new("."));
+ let path=base.join(requested);
+ if !matches!(path.extension().and_then(|x|x.to_str()),Some("al"|"axi")){return Err(format!("Imports must use .al or .axi: '{}'",target))}
+ if !path.is_file(){return Err(format!("Imported file '{}' was not found",path.display()))}
+ Ok(path)
+}
+fn load_source(path:&Path,loaded:&mut std::collections::HashSet<PathBuf>,stack:&mut Vec<PathBuf>)->Result<Vec<St>,String>{
+ let canonical=fs::canonicalize(path).map_err(|e|format!("Cannot open {}: {}",path.display(),e))?;
+ if stack.contains(&canonical){return Err(format!("Circular import detected: {}",canonical.display()))}
+ if !loaded.insert(canonical.clone()){return Ok(vec![])}
+ stack.push(canonical.clone());
+ let text=fs::read_to_string(&canonical).map_err(|e|e.to_string())?;
+ let mut combined=String::new();
+ for (index,line) in text.lines().enumerate(){
+  let trimmed=line.trim();
+  if trimmed.starts_with("!import"){
+   let rest=trimmed.strip_prefix("!import").unwrap().trim();
+   if !rest.starts_with('<')||!rest.ends_with('>'){return Err(format!("{}:{}: expected !import <file.al>",canonical.display(),index+1))}
+   let target=&rest[1..rest.len()-1];
+   if target.is_empty(){return Err(format!("{}:{}: import path cannot be empty",canonical.display(),index+1))}
+   let imported=import_path(&canonical,target).map_err(|e|format!("{}:{}: {}",canonical.display(),index+1,e))?;
+   let statements=load_source(&imported,loaded,stack)?;
+   let mut generated=String::new();
+   for statement in statements{let _=statement; }
+   let imported_text=fs::read_to_string(&imported).map_err(|e|e.to_string())?;
+   let _=generated;
+   combined.push_str(&format!("\n{}\n",imported_text));
+  }else{
+   combined.push_str(line);
+   combined.push('\n');
+  }
+ }
+ stack.pop();
+ P::new(lex(&combined)?).all()
+}
+fn source(p:&str)->Result<Vec<St>,String>{
+ let mut loaded=std::collections::HashSet::new();
+ let mut stack=Vec::new();
+ load_source(Path::new(p),&mut loaded,&mut stack)
+}
 fn compiler()->Option<PathBuf>{if let Ok(p)=env::var("PATH"){for d in env::split_paths(&p){let x=d.join("cl.exe");if x.exists(){return Some(x)}}}for r in [r"C:\Program Files\Microsoft Visual Studio\2022\Community",r"C:\Program Files\Microsoft Visual Studio\2022\Professional",r"C:\Program Files\Microsoft Visual Studio\2022\Enterprise",r"C:\Program Files\Microsoft Visual Studio\2022\BuildTools"]{if let Ok(v)=fs::read_dir(Path::new(r).join(r"VC\Tools\MSVC")){for x in v.flatten(){let c=x.path().join(r"bin\Hostx64\x64\cl.exe");if c.exists(){return Some(c)}}}}None}
 #[derive(Clone,Debug)]
 struct Project {
