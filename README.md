@@ -45,7 +45,7 @@ axi uninstall MyPackage
 axi list
 \`\`\`
 
-The package commands operate on local package directories. A package must contain an \`axi.toml\` manifest and one library entry file: \`src/lib.al\`, \`lib.al\`, \`src/lib.axi\`, or \`lib.axi\`. Installed packages are copied into the current project's \`packages\` directory.
+The interpreter includes `print`, `input`, `len`, `abs`, `sqrt`, `floor`, `ceil`, `round`, `min`, `max`, `str`, `number`, and `type` built-ins. The C++ transpiler supports these built-ins as well.\n\nThe package commands operate on local package directories. A package must contain an \`axi.toml\` manifest and one library entry file: \`src/lib.al\`, \`lib.al\`, \`src/lib.axi\`, or \`lib.axi\`. Installed packages are copied into the current project's \`packages\` directory.
 
 ## Imports
 
