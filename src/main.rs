@@ -60,8 +60,34 @@ impl Vm{
  (V::S(a),"+",b)=>Ok(V::S(a+&b.to_string())),(V::N(a),"==",V::N(b))=>Ok(V::B(a==b)),(V::N(a),"!=",V::N(b))=>Ok(V::B(a!=b)),(V::N(a),"<",V::N(b))=>Ok(V::B(a<b)),(V::N(a),">",V::N(b))=>Ok(V::B(a>b)),(V::N(a),"<=",V::N(b))=>Ok(V::B(a<=b)),(V::N(a),">=",V::N(b))=>Ok(V::B(a>=b)),(a,"==",b)=>Ok(V::B(a==b)),(a,"!=",b)=>Ok(V::B(a!=b)),(a,"&&",b)=>Ok(V::B(a.truth()&&b.truth())),(a,"||",b)=>Ok(V::B(a.truth()||b.truth())),_=>Err(format!("Invalid operands for '{}'",o))}},
  X::C(n,a)=>{let v=a.iter().map(|x|self.ev(x)).collect::<Result<Vec<_>,_>>()?;self.call(n,v)}
  }}
- fn call(&mut self,n:&str,a:Vec<V>)->Result<V,String>{match n{"print"=>{println!("{}",a.first().unwrap_or(&V::Z));return Ok(V::Z)},"len"=>return match a.first(){Some(V::S(s))=>Ok(V::N(s.chars().count()as f64)),Some(V::A(v))=>Ok(V::N(v.len()as f64)),_=>Err("len expects string or array".into())},"input"=>{let mut s=String::new();std::io::stdin().read_line(&mut s).map_err(|e|e.to_string())?;return Ok(V::S(s.trim_end().into()))},_=>()}
- let f=self.f.get(n).ok_or_else(||format!("Unknown function '{}'",n))?.clone();if f.p.len()!=a.len(){return Err(format!("{} expects {} arguments",n,f.p.len()))}self.s.push(HashMap::new());for(p,v)in f.p.into_iter().zip(a){self.s.last_mut().unwrap().insert(p,v);}self.r=None;self.block(&f.b)?;let v=self.r.take().unwrap_or(V::Z);self.s.pop();Ok(v)}
+ fn call(&mut self,n:&str,a:Vec<V>)->Result<V,String>{
+  match n{
+   "print"=>{println!("{}",a.first().unwrap_or(&V::Z));return Ok(V::Z)}
+   "len"=>return match a.first(){Some(V::S(s))=>Ok(V::N(s.chars().count()as f64)),Some(V::A(v))=>Ok(V::N(v.len()as f64)),_=>Err("len expects string or array".into())},
+   "input"=>{let mut s=String::new();std::io::stdin().read_line(&mut s).map_err(|e|e.to_string())?;return Ok(V::S(s.trim_end().into()))}
+   "abs"|"sqrt"|"floor"|"ceil"|"round"=>return match a.as_slice(){
+    [V::N(value)]=>{
+     let result=match n{"abs"=>value.abs(),"sqrt"if *value>=0.0=>value.sqrt(),"floor"=>value.floor(),"ceil"=>value.ceil(),"round"=>value.round(),"sqrt"=>return Err("sqrt expects a non-negative number".into()),_=>0.0};
+     Ok(V::N(result))
+    },
+    _=>Err(format!("{} expects one number",n))
+   },
+   "min"|"max"=>return match a.as_slice(){[V::N(x),V::N(y)]=>Ok(V::N(if n=="min"{x.min(*y)}else{x.max(*y)})),_=>Err(format!("{} expects two numbers",n))},
+   "str"=>return a.first().map(|x|V::S(x.to_string())).ok_or("str expects one value".into()),
+   "number"=>return match a.first(){Some(V::N(x))=>Ok(V::N(*x)),Some(V::S(x))=>x.parse::<f64>().map(V::N).map_err(|_|"number could not convert the string".into()),_=>Err("number expects a number or string".into())},
+   "type"=>return a.first().map(|x|V::S(match x{V::N(_)=>"number",V::S(_)=>"string",V::B(_)=>"boolean",V::A(_)=>"array",V::Z=>"null"}.into())).ok_or("type expects one value".into()),
+   _=>()
+  }
+  let f=self.f.get(n).ok_or_else(||format!("Unknown function '{}'",n))?.clone();
+  if f.p.len()!=a.len(){return Err(format!("{} expects {} arguments",n,f.p.len()))}
+  self.s.push(HashMap::new());
+  for(p,v)in f.p.into_iter().zip(a){self.s.last_mut().unwrap().insert(p,v);}
+  self.r=None;
+  self.block(&f.b)?;
+  let v=self.r.take().unwrap_or(V::Z);
+  self.s.pop();
+  Ok(v)
+ }
  fn st(&mut self,x:&St)->Result<(),String>{if self.r.is_some(){return Ok(())}match x{
  St::L(n,e)=>{let v=self.ev(e)?;self.s.last_mut().unwrap().insert(n.clone(),v);}
  St::F(n,p,b)=>{self.f.insert(n.clone(),Fun{p:p.clone(),b:b.clone()});}
@@ -74,7 +100,7 @@ impl Vm{
  fn block(&mut self,b:&[St])->Result<(),String>{for x in b{self.st(x)?;if self.r.is_some(){break}}Ok(())}
  fn run(&mut self,b:&[St])->Result<(),String>{self.block(b)?;if self.f.contains_key("main"){self.call("main",vec![])?;}Ok(())}
 }
-fn ce(x:&X)->String{match x{X::N(n)=>n.to_string(),X::S(s)=>format!("std::string({:?})",s),X::B(b)=>b.to_string(),X::V(n)=>n.clone(),X::U(o,x)=>format!("({}{})",o,ce(x)),X::D(a,o,b)=>format!("({} {} {})",ce(a),o,ce(b)),X::C(n,a)=>format!("{}({})",if n=="print"{"axi_print"}else{n},a.iter().map(ce).collect::<Vec<_>>().join(", ")),X::A(a)=>format!("std::vector<double>{{{}}}",a.iter().map(ce).collect::<Vec<_>>().join(", "))}}
+fn ce(x:&X)->String{match x{X::N(n)=>n.to_string(),X::S(s)=>format!("std::string({:?})",s),X::B(b)=>b.to_string(),X::V(n)=>n.clone(),X::U(o,x)=>format!("({}{})",o,ce(x)),X::D(a,o,b)=>format!("({} {} {})",ce(a),o,ce(b)),X::C(n,a)=>{let target=match n.as_str(){"print"=>"axi_print","len"=>"axi_len","input"=>"axi_input","str"=>"axi_string","sqrt"=>"std::sqrt","abs"=>"std::abs","floor"=>"std::floor","ceil"=>"std::ceil","round"=>"std::round","min"=>"std::min","max"=>"std::max","number"=>"std::stod",_=>n};format!("{}({})",target,a.iter().map(ce).collect::<Vec<_>>().join(", "))},X::A(a)=>format!("std::vector<double>{{{}}}",a.iter().map(ce).collect::<Vec<_>>().join(", "))}}
 fn cb(b:&[St],d:usize,o:&mut String){let p="    ".repeat(d);for s in b{match s{
  St::L(n,x)=>o.push_str(&format!("{}auto {} = {};\n",p,n,ce(x))),
  St::F(n,a,b)=>{o.push_str(&format!("{}auto {}({}) {{\n",p,n,a.iter().map(|x|format!("auto {}",x)).collect::<Vec<_>>().join(", ")));cb(b,d+1,o);o.push_str(&format!("{}}}\n",p));}
@@ -95,7 +121,7 @@ fn cpp(b:&[St])->String{
    _ => cb(std::slice::from_ref(item),1,&mut body),
   }
  }
- format!("#include <iostream>\n#include <string>\n#include <vector>\ntemplate <typename T> void axi_print(const T& v) {{ std::cout << v << std::endl; }}\n{}{}int main() {{\n{}    return 0;\n}}\n",globals,functions,body)
+ format!("#include <iostream>\n#include <string>\n#include <vector>\n#include <cmath>\n#include <algorithm>\n#include <sstream>\ntemplate <typename T> void axi_print(const T& v) {{ std::cout << v << std::endl; }}\ninline double axi_len(const std::string& v) {{ return static_cast<double>(v.size()); }}\ntemplate <typename T> double axi_len(const std::vector<T>& v) {{ return static_cast<double>(v.size()); }}\ninline std::string axi_input() {{ std::string v; std::getline(std::cin, v); return v; }}\ntemplate <typename T> std::string axi_string(const T& v) {{ std::ostringstream s; s << v; return s.str(); }}\n{}{}int main() {{\n{}    return 0;\n}}\n",globals,functions,body)
 }
 fn find_project_root(start:&Path)->Option<PathBuf>{
  let mut current=Some(start);
