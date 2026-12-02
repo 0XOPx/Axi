@@ -10,17 +10,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo test --all
-      - run: cargo build --release
+      - name: Run tests
+        run: cargo test --all
+      - name: Build Axi
+        run: cargo build --release
       - name: Package
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item target/release/axi.exe dist/Axi-Windows-x64.exe
           Compress-Archive -Path dist/Axi-Windows-x64.exe -DestinationPath dist/Axi-Windows-x64.zip -Force
-      - uses: softprops/action-gh-release@v2
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: Axi Release
+          name: Axi ${{ github.ref_name }}
           generate_release_notes: true
           files: |
             dist/Axi-Windows-x64.exe
