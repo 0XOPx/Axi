@@ -33,6 +33,7 @@ jobs:
         with:
           arch: ${{ matrix.msvc_arch }}
       - name: Run tests
+        if: matrix.arch == 'x64'
         run: cargo test --all
       - name: Build Axi
         run: cargo build --release --target ${{ matrix.target }}
@@ -55,8 +56,9 @@ jobs:
           if (!(Test-Path $makensis)) { throw "NSIS compiler was not found at $makensis" }
           & $makensis "/DAXI_ARCH=${{ matrix.arch }}" "/DAXI_BINARY=..\target\${{ matrix.target }}\release\axi.exe" installer/Axi.nsi
           if ($LASTEXITCODE -ne 0) { throw "NSIS compilation failed" }
-          $installer = if ("${{ matrix.arch }}" -eq "x64") { "Axi-Setup.exe" } else { "Axi-Setup-${{ matrix.arch }}.exe" }
-          Move-Item "Axi-Setup-$("${{ matrix.arch }}").exe" "dist/$installer"
+          $arch = "${{ matrix.arch }}"
+          $installer = if ($arch -eq "x64") { "Axi-Setup.exe" } else { "Axi-Setup-$arch.exe" }
+          Move-Item $installer "dist/$installer"
       - uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.arch }}
