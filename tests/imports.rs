@@ -46,3 +46,15 @@ fn installs_and_imports_local_package() {
     let _ = fs::remove_dir_all(root);
     let _ = fs::remove_dir_all(package);
 }
+
+#[test]
+fn imports_installed_standard_library() {
+    let root = std::env::temp_dir().join(format!("axi-stdlib-test-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(&root).unwrap();
+    fs::write(root.join("main.axi"), "!import <math.al>\nfn main() {\n    print(square(12))\n}\n").unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_axi")).args(["run", root.join("main.axi").to_str().unwrap()]).output().unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("144"));
+    fs::remove_dir_all(root).unwrap();
+}
