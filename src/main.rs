@@ -192,7 +192,6 @@ struct Project {
  entry:PathBuf,
  output:PathBuf,
  cpp_standard:String,
- compiler:String,
 }
 fn read_project(root:&Path)->Result<Project,String>{
  let manifest=root.join("axi.toml");
@@ -210,7 +209,7 @@ fn read_project(root:&Path)->Result<Project,String>{
  if compiler!="msvc"{return Err(format!("Unsupported compiler '{}'; currently only 'msvc' is supported",compiler))}
  let output_path=PathBuf::from(output);
  if output_path.is_absolute()||output_path.components().any(|x|matches!(x,std::path::Component::ParentDir))||output_path.components().next()!=Some(std::path::Component::Normal(std::ffi::OsStr::new("build"))){return Err("[build].output must be inside the build directory".into())}
- Ok(Project{name,entry:PathBuf::from(entry),output:output_path,cpp_standard:cpp_standard.into(),compiler:compiler.into()})
+ Ok(Project{name,entry:PathBuf::from(entry),output:output_path,cpp_standard:cpp_standard.into()})
 }
 fn project_root()->Result<PathBuf,String>{
  let mut current=env::current_dir().map_err(|e|e.to_string())?;
