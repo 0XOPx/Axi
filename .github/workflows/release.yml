@@ -5,37 +5,77 @@ on:
 permissions:
   contents: write
 jobs:
-  release:
+  build:
+    name: Build ${{ matrix.name }}
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            arch: x64
+            target: x86_64-pc-windows-msvc
+            msvc_arch: x64
+          - name: Windows x86
+            arch: x86
+            target: i686-pc-windows-msvc
+            msvc_arch: x64_x86
+          - name: Windows ARM64
+            arch: ARM64
+            target: aarch64-pc-windows-msvc
+            msvc_arch: x64_arm64
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.msvc_arch }}
       - name: Run tests
         run: cargo test --all
       - name: Build Axi
-        run: cargo build --release
+        run: cargo build --release --target ${{ matrix.target }}
       - name: Prepare portable package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force dist/Axi | Out-Null
-          Copy-Item target/release/axi.exe dist/Axi/Axi-Windows-x64.exe
-          Copy-Item axi.bat dist/Axi/axi.bat
-          Copy-Item -Recurse stdlib dist/Axi/stdlib
-          Compress-Archive -Path dist/Axi/* -DestinationPath dist/Axi-Windows-x64.zip -Force
+          $arch = "${{ matrix.arch }}"
+          $target = "${{ matrix.target }}"
+          $package = "dist/Axi-Windows-$arch"
+          New-Item -ItemType Directory -Force $package | Out-Null
+          Copy-Item "target/$target/release/axi.exe" "$package/Axi-Windows-$arch.exe"
+          Copy-Item axi.bat "$package/axi.bat"
+          Copy-Item -Recurse stdlib "$package/stdlib"
+          Compress-Archive -Path "$package/*" -DestinationPath "dist/Axi-Windows-$arch.zip" -Force
       - name: Build NSIS installer
         shell: pwsh
         run: |
           choco install nsis --yes --no-progress
           $makensis = Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe'
           if (!(Test-Path $makensis)) { throw "NSIS compiler was not found at $makensis" }
-          & $makensis installer/Axi.nsi
+          & $makensis "/DAXI_ARCH=${{ matrix.arch }}" "/DAXI_BINARY=..\target\${{ matrix.target }}\release\axi.exe" installer/Axi.nsi
           if ($LASTEXITCODE -ne 0) { throw "NSIS compilation failed" }
-          Move-Item Axi-Setup.exe dist/Axi-Setup.exe
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+          $installer = if ("${{ matrix.arch }}" -eq "x64") { "Axi-Setup.exe" } else { "Axi-Setup-${{ matrix.arch }}.exe" }
+          Move-Item "Axi-Setup-$("${{ matrix.arch }}").exe" "dist/$installer"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.arch }}
+          path: |
+            dist/Axi-Setup*.exe
+            dist/Axi-Windows-*.zip
+          if-no-files-found: error
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
         with:
           name: Axi ${{ github.ref_name }}
           generate_release_notes: true
-          files: |
-            dist/Axi-Setup.exe
-            dist/Axi-Windows-x64.zip
+          files: dist/*
