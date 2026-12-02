@@ -67,7 +67,7 @@ impl Vm{
    "input"=>{let mut s=String::new();std::io::stdin().read_line(&mut s).map_err(|e|e.to_string())?;return Ok(V::S(s.trim_end().into()))}
    "abs"|"sqrt"|"floor"|"ceil"|"round"=>return match a.as_slice(){
     [V::N(value)]=>{
-     let result=match n{"abs"=>value.abs(),"sqrt"if *value>=0.0=>value.sqrt(),"floor"=>value.floor(),"ceil"=>value.ceil(),"round"=>value.round(),"sqrt"=>return Err("sqrt expects a non-negative number".into()),_=>0.0};
+     let result=match n{"abs"=>value.abs(),"sqrt"=>if *value>=0.0{value.sqrt()}else{return Err("sqrt expects a non-negative number".into())},"floor"=>value.floor(),"ceil"=>value.ceil(),"round"=>value.round(),_=>0.0};
      Ok(V::N(result))
     },
     _=>Err(format!("{} expects one number",n))
