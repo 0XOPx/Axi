@@ -118,11 +118,11 @@ fn read_project(root:&Path)->Result<Project,String>{
  let output=build.and_then(|x|x.get("output")).and_then(toml::Value::as_str).unwrap_or("build");
  let cpp_standard=build.and_then(|x|x.get("cpp_standard")).and_then(toml::Value::as_str).unwrap_or("c++20");
  let compiler=build.and_then(|x|x.get("compiler")).and_then(toml::Value::as_str).unwrap_or("msvc");
- if name.trim().is_empty(){return Err("[package].name cannot be empty".into())}
+ if name.trim().is_empty()||!name.chars().all(|c|c.is_ascii_alphanumeric()||c=='_'||c=='-'){return Err("[package].name must contain only ASCII letters, numbers, underscores, or hyphens".into())}
  if !["c++17","c++20","c++latest"].contains(&cpp_standard){return Err(format!("Unsupported C++ standard '{}'",cpp_standard))}
  if compiler!="msvc"{return Err(format!("Unsupported compiler '{}'; currently only 'msvc' is supported",compiler))}
  let output_path=PathBuf::from(output);
- if output_path.is_absolute()||output_path.components().any(|x|matches!(x,std::path::Component::ParentDir)){return Err("[build].output must be a relative path without '..'".into())}
+ if output_path.is_absolute()||output_path.components().any(|x|matches!(x,std::path::Component::ParentDir))||output_path.components().next()!=Some(std::path::Component::Normal(std::ffi::OsStr::new("build"))){return Err("[build].output must be inside the build directory".into())}
  Ok(Project{name,entry:PathBuf::from(entry),output:output_path,cpp_standard:cpp_standard.into(),compiler:compiler.into()})
 }
 fn project_root()->Result<PathBuf,String>{
